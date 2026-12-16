@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f8f83" />
+    <title>土豆题库 · 独立题库刷题站</title>
+    <link rel="stylesheet" href="styles.css?v=33" />
+  </head>
+  <body>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+
+    <header class="topbar shell">
+      <button class="brand" type="button" data-nav="#/banks" aria-label="返回题库列表">
+        <span class="brand-mark">土</span>
+        <strong>土豆题库</strong>
+      </button>
+      <nav class="topnav" aria-label="主要导航">
+        <span class="sync-status" id="sync-status" data-state="saving" role="status" aria-live="polite">连接存储</span>
+        <button type="button" id="global-wrong-button">错题集 <span id="nav-wrong-count">0</span></button>
+      </nav>
+    </header>
+
+    <main class="shell app-main">
+      <section class="view" id="view-library">
+        <div class="library-toolbar">
+          <h1>我的题库</h1>
+          <div class="library-tools">
+            <label class="search-box"><span>⌕</span><input id="bank-search" type="search" placeholder="搜索题库名称" /></label>
+            <button class="primary-button compact-button" type="button" id="hero-import-button">＋ 导入题库</button>
+          </div>
+        </div>
+
+        <section class="import-panel" id="import-panel" hidden>
+          <div class="import-panel-top">
+            <button class="collapse-import" type="button" id="close-import" aria-label="收起题库导入面板">收起 ↑</button>
+          </div>
+          <div class="import-copy">
+            <h2>导入题库文件</h2>
+            <p>支持 Word、PDF、图片、文本、表格和演示文稿；扫描件会先进行本地文字识别。</p>
+          </div>
+          <label class="drop-zone" for="question-file">
+            <span class="upload-icon">↑</span>
+            <strong>选择 PDF、图片、Word 或其他题库文件</strong>
+            <small>支持 DOC、DOCX、PDF、PNG、JPG、TXT、MD、CSV、ODT、XLSX、PPTX；不超过 25 MB</small>
+            <input id="question-file" type="file" accept=".doc,.docx,.pdf,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff,.txt,.md,.csv,.html,.htm,.odt,.xlsx,.pptx,application/pdf,image/*,text/plain" />
+          </label>
+          <div class="ai-import-options" role="radiogroup" aria-label="题库识别方式">
+            <label class="ai-import-option featured">
+              <input id="ai-recognition" type="radio" name="recognition-mode" value="ai" />
+              <span class="check-visual" aria-hidden="true">✓</span>
+              <span><strong>DeepSeek 精确识别（需配置密钥）</strong><small>校正题目边界、粘连选项、答案与单选/多选类型</small></span>
+            </label>
+            <label class="ai-import-option">
+              <input id="local-recognition" type="radio" name="recognition-mode" value="local" checked />
+              <span class="check-visual" aria-hidden="true">✓</span>
+              <span><strong>普通识别</strong><small>使用服务器本地规则拆题，不调用 AI，速度更快</small></span>
+            </label>
+            <p class="ai-privacy">精确识别会将提取的题目文字发送至DeepSeek。普通识别在本地完成。</p>
+          </div>
+          <div class="import-status" id="import-status" role="status"></div>
+          <details class="format-help">
+            <summary>支持的答案格式</summary>
+            <pre>1. 下列说法正确的是（AC）
+A. 选项一
+B. 选项二
+C. 选项三
+
+或：答案：A、C
+或文末：参考答案：1.AC 2.B</pre>
+          </details>
+        </section>
+
+        <div class="bank-grid" id="bank-grid"></div>
+      </section>
+
+      <section class="view" id="view-bank" hidden>
+        <button class="back-button" type="button" data-nav="#/banks">← 返回题库列表</button>
+        <div class="bank-hero">
+          <div class="bank-hero-icon">▱</div>
+          <div class="bank-hero-copy"><h1 id="bank-title">题库</h1><p id="bank-filename">文件名</p></div>
+          <div class="bank-hero-stats"><span><strong id="bank-total">0</strong>全部题目</span><span><strong id="bank-single">0</strong>单选题</span><span><strong id="bank-multi">0</strong>多选题</span><span><strong id="bank-wrong">0</strong>错题</span></div>
+        </div>
+
+        <div class="page-heading">
+          <h2>选择答题模式</h2>
+          <label class="option-shuffle-toggle" for="shuffle-options-toggle">
+            <input type="checkbox" id="shuffle-options-toggle" />
+            <strong>打乱选项顺序</strong>
+          </label>
+        </div>
+        <div class="mode-grid" id="mode-grid"></div>
+      </section>
+
+      <section class="view" id="view-wrongbook" hidden>
+        <button class="back-button" type="button" id="wrongbook-back">← 返回</button>
+        <div class="wrongbook-head">
+          <div>
+            <h1 id="wrongbook-title">错题集</h1>
+            <p id="wrongbook-subtitle">答错或收藏的题目会自动保存在这里。</p>
+          </div>
+          <div class="wrongbook-head-count"><strong id="wrongbook-count">0</strong><span>道题目</span></div>
+        </div>
+        <div class="wrongbook-actions">
+          <button class="primary-button" type="button" id="wrongbook-practice">开始错题练习 <span>→</span></button>
+          <button class="danger-button" type="button" id="wrongbook-clear">清空错题集</button>
+        </div>
+        <div class="wrongbook-list" id="wrongbook-list"></div>
+      </section>
+
+      <section class="view" id="view-mock" hidden>
+        <button class="back-button" type="button" id="mock-back">← 返回模式选择</button>
+        <div class="mock-layout">
+          <div class="mock-copy">
+            <h1>模拟练习组卷</h1>
+            <p id="mock-bank-name">从当前题库中选择单选题、多选题数量，随机组成一套练习。</p>
+          </div>
+          <form class="mock-form" id="mock-form">
+            <div class="mock-form-head"><span>组卷设置</span><strong id="mock-total">共 0 题</strong></div>
+            <label class="count-field"><span><strong>单选题</strong><small id="mock-single-help">可选 0 题</small></span><input id="mock-single-count" type="number" min="0" value="0" /></label>
+            <label class="count-field"><span><strong>多选题</strong><small id="mock-multi-help">可选 0 题</small></span><input id="mock-multi-count" type="number" min="0" value="0" /></label>
+            <label class="mock-order-toggle" for="mock-shuffle-questions">
+              <input type="checkbox" id="mock-shuffle-questions" />
+              <span class="mock-order-check" aria-hidden="true">✓</span>
+              <strong>打乱题目顺序</strong>
+            </label>
+            <div class="mock-summary"><span>答题顺序</span><strong id="mock-order-summary">随机题目 · 原选项</strong></div>
+            <p class="form-error" id="mock-error" hidden></p>
+            <button class="primary-button wide" type="submit">生成练习并开始 <span>→</span></button>
+          </form>
+        </div>
+      </section>
+
+      <section class="view practice-view" id="view-practice" hidden>
+        <div class="practice-shell">
+          <div class="practice-topbar">
+            <button class="back-button" type="button" id="practice-back">← 退出练习</button>
+            <div class="practice-identity"><strong id="practice-bank">题库</strong><span id="practice-mode">顺序单选</span></div>
+            <span class="practice-counter" id="practice-count">1 / 1</span>
+            <details class="practice-settings" id="practice-settings">
+              <summary>设置与跳题</summary>
+              <div class="practice-settings-panel">
+                <div class="practice-preferences">
+                  <label class="auto-next-option" for="auto-next-correct">
+                    <input type="checkbox" id="auto-next-correct" />
+                    <span class="auto-next-check" aria-hidden="true">✓</span>
+                    <span class="auto-next-copy"><strong>答对后自动下一题</strong></span>
+                  </label>
+                  <label class="auto-next-option" for="practice-shuffle-options">
+                    <input type="checkbox" id="practice-shuffle-options" />
+                    <span class="auto-next-check" aria-hidden="true">✓</span>
+                    <span class="auto-next-copy"><strong>打乱选项顺序</strong><small>从下一题开始生效</small></span>
+                  </label>
+                </div>
+                <form class="question-jump-form" id="question-jump-form" title="按本次练习中的题号跳转" novalidate>
+                  <label for="question-jump-input">跳转到</label>
+                  <input type="number" id="question-jump-input" min="1" step="1" inputmode="numeric" autocomplete="off" aria-label="要跳转到的题号" required />
+                  <span>题</span>
+                  <button type="submit">跳转</button>
+                </form>
+              </div>
+            </details>
+          </div>
+          <div class="practice-progress"><span id="practice-progress"></span></div>
+          <article class="quiz-card" aria-labelledby="quiz-question" tabindex="-1">
+            <div class="quiz-card-top">
+              <span class="question-number" id="question-number">第 1 题</span>
+              <span class="type-badge" id="question-type">单选题</span>
+              <button class="question-favorite-button" type="button" id="question-favorite" aria-keyshortcuts="R" aria-pressed="false" aria-label="收藏当前题目">
+                <span class="question-favorite-icon" id="question-favorite-icon" aria-hidden="true">☆</span>
+                <span id="question-favorite-label">收藏题目</span>
+              </button>
+            </div>
+            <h1 id="quiz-question"></h1>
+            <div class="options" id="quiz-options"></div>
+            <p class="document-explanation" id="document-explanation" hidden></p>
+            <section class="question-ai-panel" id="question-ai-panel" aria-live="polite" hidden>
+              <div class="question-ai-prompt" id="question-ai-prompt">
+                <div class="question-ai-actions"><button class="secondary-button" type="button" id="question-ai-generate">查看解析</button><button class="ghost-button" type="button" id="question-related">相关题目</button></div>
+              </div>
+            </section>
+          </article>
+          <div class="quiz-actions">
+            <button class="ghost-button" type="button" id="previous-button">上一题</button>
+            <div class="practice-action-message">
+              <details class="shortcut-help" id="shortcut-help">
+                <summary>快捷键</summary>
+                <dl class="shortcut-guide">
+                  <dt><kbd>W</kbd> / <kbd>S</kbd> 或 <kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>上下移动到选项</dd>
+                  <dt><kbd>空格</kbd></dt><dd>选中或取消当前选项</dd>
+                  <dt><kbd>Enter</kbd></dt><dd>选中当前选项并提交</dd>
+                  <dt><kbd>A</kbd> / <kbd>D</kbd> 或 <kbd>←</kbd> / <kbd>→</kbd></dt><dd>上一题 / 下一题</dd>
+                  <dt><kbd>R</kbd></dt><dd>收藏或取消收藏</dd>
+                </dl>
+              </details>
+              <div class="answer-feedback" id="answer-feedback" role="status" hidden></div>
+            </div>
+            <button class="secondary-button" type="button" id="submit-button">提交答案</button>
+            <button class="primary-button" type="button" id="next-button" hidden>下一题 <span>→</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="view detail-view" id="view-explanation" hidden>
+        <div class="detail-shell">
+          <div class="detail-navigation">
+            <button class="back-button" type="button" id="explanation-back">← 返回刷题</button>
+            <button class="ghost-button compact-detail-button" type="button" id="explanation-retry" hidden>重新生成</button>
+          </div>
+          <article class="detail-card explanation-card">
+            <div class="detail-question-context">
+              <span id="explanation-question-number">第 1 题</span>
+              <h1 id="explanation-question"></h1>
+              <p id="explanation-answer-summary"></p>
+            </div>
+            <p class="question-ai-status" id="question-ai-status" role="status" hidden></p>
+            <div class="question-ai-content" id="question-ai-content" hidden>
+              <strong>题目解析</strong>
+              <div class="question-ai-text markdown-body" id="question-ai-text"></div>
+              <div class="tutor-followup">
+                <div class="tutor-followup-head"><strong>还有疑问？</strong></div>
+                <div class="tutor-messages" id="tutor-messages" aria-live="polite" hidden></div>
+                <form class="tutor-form" id="tutor-form">
+                  <label class="sr-only" for="tutor-input">继续追问题目解析</label>
+                  <textarea id="tutor-input" rows="2" maxlength="1000" aria-keyshortcuts="Enter Shift+Enter"></textarea>
+                  <button class="secondary-button" type="submit" id="tutor-send">发送</button>
+                </form>
+                <p class="tutor-status" id="tutor-status" role="status" hidden></p>
+              </div>
+              <div class="related-practice" id="related-practice" hidden>
+                <div class="related-practice-head">
+                  <button class="secondary-button" type="button" id="related-generate">获取相关题目</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view detail-view" id="view-related" hidden>
+        <div class="detail-shell">
+          <div class="detail-navigation">
+            <button class="back-button" type="button" id="related-explanation-back">← 返回解析</button>
+            <button class="ghost-button compact-detail-button" type="button" id="related-practice-back">返回刷题</button>
+          </div>
+          <div class="detail-page-heading">
+            <h1>相关题目</h1>
+            <p id="related-origin-question"></p>
+          </div>
+          <p class="related-status" id="related-status" role="status" hidden></p>
+          <div class="related-results related-page-results" id="related-results" aria-live="polite" hidden>
+            <section class="related-group">
+              <div class="related-group-head"><strong>题库内相关题</strong></div>
+              <div class="related-list" id="related-local-list"></div>
+            </section>
+            <section class="related-group">
+              <div class="related-group-head"><strong>联网拓展题</strong></div>
+              <div class="related-list" id="related-web-list"></div>
+            </section>
+            <div class="related-sources" id="related-sources" hidden></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-result" hidden>
+        <div class="result-card">
+          <span class="result-mark">✓</span>
+          <h1>本次练习完成</h1>
+          <p id="result-subtitle">继续保持。</p>
+          <div class="result-stats"><div><strong id="result-total">0</strong><span>完成题目</span></div><div><strong id="result-correct">0</strong><span>回答正确</span></div><div><strong id="result-accuracy">0%</strong><span>正确率</span></div></div>
+          <section class="result-ai-panel" id="result-ai-panel" aria-live="polite">
+            <div class="result-ai-prompt" id="result-ai-prompt">
+              <div><strong id="result-ai-title">需要解析本次错题吗？</strong></div>
+              <div class="result-ai-choice"><button class="secondary-button" type="button" id="result-ai-generate">生成错题解析</button><button class="ghost-button" type="button" id="result-ai-skip">暂不需要</button></div>
+            </div>
+            <p class="result-ai-status" id="result-ai-status" hidden></p>
+            <div class="result-ai-list" id="result-ai-list"></div>
+          </section>
+          <div class="result-actions"><button class="secondary-button" type="button" id="result-bank-button">返回题库</button><button class="primary-button" type="button" id="result-again-button">再练一次 <span>→</span></button></div>
+        </div>
+      </section>
+    </main>
+
+    <script src="vendor/markdown-it.umd.min.js?v=15.0.0"></script>
+    <script src="app.js?v=42"></script>
+  </body>
+</html>
